@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>For You 💖</title>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(135deg, #ffe6f0, #ffcce6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .screen {
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      color: #ff4d7d;
+      font-size: 2rem;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 1rem;
+      border-radius: 25px;
+      border: none;
+      cursor: pointer;
+      margin: 10px;
+      transition: 0.3s;
+    }
+
+    .yes {
+      background-color: #ff4d7d;
+      color: white;
+    }
+
+    .no {
+      background-color: #aaa;
+      color: white;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+    }
+
+    img {
+      width: 200px;
+      margin: 15px 0;
+      border-radius: 20px;
+    }
+
+    /* HEARTS */
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      font-size: 24px;
+      animation: floatUp linear forwards;
+    }
+
+    @keyframes floatUp {
+      from {
+        transform: translateY(100vh);
+        opacity: 0;
+      }
+      20% { opacity: 1; }
+      to {
+        transform: translateY(-10vh);
+        opacity: 0;
+      }
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="hearts"></div>
+<canvas id="confetti"></canvas>
+
+<!-- INITIAL SCREEN -->
+<div class="screen" id="mainScreen">
+  <img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExenRodnlyNjU2emNxNjgwaWZ2cHF6bXBveGxpd3pveGNzanExbTNheCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/z4lwT4QTkK3sYITR7Z/giphy.gif">
+  <h1>Samreen will you be my galentine? 💖</h1>
+  <button class="yes" onclick="showYes()">Yes 💕</button>
+  <button class="no" onclick="showNo()">No 💔</button>
+</div>
+
+<!-- YES SCREEN -->
+<div class="screen" id="yesScreen" style="display:none;">
+  <h1>I knew it 😌💖</h1>
+  <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExZHUxbHZxbzdmazhwZDhmc3BzcWZrb2E2bjFoamlscmY1eDI3Z3B1eSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MDJ9IbxxvDUQM/giphy.gif">
+</div>
+
+<!-- NO SCREEN -->
+<div class="screen" id="noScreen" style="display:none;">
+  <h1>pls don't say no 🥺💔</h1>
+  <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGxrbnh3NTk1MW1kMzIxdmg4aThxeWh4MjFoazFsMHc4cnI3bTd6dSZlcD12MV9naWZzX3RyZW5kaW5nJmN0PWc/ji6zzUZwNIuLS/giphy.gif">
+  <br>
+  <button class="yes" onclick="showYes()">okay fine… yes 💕</button>
+</div>
+
+<script>
+  const heartsContainer = document.querySelector(".hearts");
+  const mainScreen = document.getElementById("mainScreen");
+  const yesScreen = document.getElementById("yesScreen");
+  const noScreen = document.getElementById("noScreen");
+  const noBtn = document.querySelector(".no");
+
+  let mode = "main";
+
+  /* =========================
+      FLOATING HEARTS
+  ========================== */
+  function createHeart() {
+    const heart = document.createElement("div");
+    heart.classList.add("heart");
+
+    let symbol = "💖";
+    let colors = ["#ff4d7d","#ff85a2","#ffa6c9"];
+
+    if (mode === "yes") {
+      colors = ["#ff4d7d","#a855f7","#f472b6","#fb7185","#c084fc"];
+      symbol = "💖";
+    }
+
+    if (mode === "no") {
+      symbol = "💔";
+      colors = ["#ff4d4d","#cc0000","#990000"];
+    }
+
+    heart.innerHTML = symbol;
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = (Math.random() * 20 + 20) + "px";
+    heart.style.animationDuration = (Math.random() * 3 + 4) + "s";
+    heart.style.color = colors[Math.floor(Math.random()*colors.length)];
+
+    heartsContainer.appendChild(heart);
+    setTimeout(() => heart.remove(), 7000);
+  }
+
+  setInterval(createHeart, 250);
+
+  /* =========================
+      BUTTON LOGIC
+  ========================== */
+  function showYes() {
+    mode = "yes";
+    mainScreen.style.display = "none";
+    noScreen.style.display = "none";
+    yesScreen.style.display = "block";
+    launchConfetti();
+  }
+
+  function showNo() {
+    mode = "no";
+    mainScreen.style.display = "none";
+    noScreen.style.display = "block";
+  }
+
+  /* =========================
+      MOVING NO BUTTON
+  ========================== */
+
+  let dodgeCount = 0;
+
+  document.addEventListener("mousemove", (e) => {
+    if (mode !== "main") return;
+
+    const rect = noBtn.getBoundingClientRect();
+
+    const buttonCenterX = rect.left + rect.width / 2;
+    const buttonCenterY = rect.top + rect.height / 2;
+
+    const distance = Math.hypot(
+      e.clientX - buttonCenterX,
+      e.clientY - buttonCenterY
+    );
+
+    if (distance < 100 && dodgeCount < 8) {
+      moveButton();
+      dodgeCount++;
+    }
+  });
+
+  function moveButton() {
+    const maxX = window.innerWidth - noBtn.offsetWidth - 20;
+    const maxY = window.innerHeight - noBtn.offsetHeight - 20;
+
+    const randomX = Math.random() * maxX;
+    const randomY = Math.random() * maxY;
+
+    noBtn.style.position = "absolute";
+    noBtn.style.left = randomX + "px";
+    noBtn.style.top = randomY + "px";
+  }
+
+  /* =========================
+      CONFETTI
+  ========================== */
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  function launchConfetti() {
+    const pieces = [];
+
+    for (let i = 0; i < 150; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 8 + 4,
+        speed: Math.random() * 3 + 2
+      });
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      pieces.forEach(p => {
+        ctx.fillStyle = `hsl(${Math.random()*360},100%,60%)`;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        p.y += p.speed;
+        if (p.y > canvas.height) p.y = 0;
+      });
+
+      requestAnimationFrame(update);
+    }
+
+    update();
+  }
+</script>
+
+
+</body>
+</html>
+
